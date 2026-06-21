@@ -6,8 +6,11 @@
 __pycache__/
 *.pyc
 
-# Vector store (этап 4)
+# Vector store + кэши моделей (этап 4) — всё на диске D, в репозиторий не идёт
 chroma_db/
+models/
+.hf_cache/
+.pipcache/
 
 # OS
 .DS_Store

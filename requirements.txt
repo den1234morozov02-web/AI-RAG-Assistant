@@ -2,10 +2,18 @@
 aiogram==3.*
 python-dotenv==1.*
 
-# Этап 2 — Claude API (раскомментируешь, когда дойдём)
-# anthropic==0.*
+# Этап 2 — Claude API
+anthropic==0.*
 
-# Этап 3-4 — парсинг PDF + RAG (раскомментируешь, когда дойдём)
-# pypdf==5.*
-# sentence-transformers==3.*
-# chromadb==0.*
+# Этап 3 — парсинг PDF
+pypdf==5.*
+
+# Этап 4 — RAG (поиск по смыслу)
+sentence-transformers
+chromadb
+langdetect
+
+# Этап 6 (stretch) — веб-виджет
+fastapi
+uvicorn[standard]
+python-multipart
