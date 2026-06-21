@@ -1,0 +1,14 @@
+# Secrets
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Vector store (этап 4)
+chroma_db/
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,11 @@
+# Этап 1 — Telegram-бот
+aiogram==3.*
+python-dotenv==1.*
+
+# Этап 2 — Claude API (раскомментируешь, когда дойдём)
+# anthropic==0.*
+
+# Этап 3-4 — парсинг PDF + RAG (раскомментируешь, когда дойдём)
+# pypdf==5.*
+# sentence-transformers==3.*
+# chromadb==0.*
