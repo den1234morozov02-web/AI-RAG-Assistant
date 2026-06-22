@@ -26,7 +26,8 @@ from core.pdf import Chunk  # noqa: E402
 MODEL_NAME = "paraphrase-multilingual-MiniLM-L12-v2"
 
 # Сколько ближайших кусков отдаём Claude как контекст.
-TOP_K = 4
+# Берём с запасом, чтобы нужная информация надёжнее попадала в контекст.
+TOP_K = 6
 
 _model: SentenceTransformer | None = None
 _client: chromadb.ClientAPI | None = None

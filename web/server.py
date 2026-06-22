@@ -20,7 +20,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from fastapi import FastAPI, Request, Response, UploadFile  # noqa: E402
-from fastapi.responses import HTMLResponse, JSONResponse  # noqa: E402
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
@@ -28,6 +28,15 @@ from core import llm, pdf, rag  # noqa: E402
 
 MAX_PDF_BYTES = 20 * 1024 * 1024
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+
+# Загруженные PDF храним на диске (нужно для вьюера с подсветкой цитат).
+UPLOADS_DIR = Path(__file__).resolve().parent / "uploads"
+UPLOADS_DIR.mkdir(exist_ok=True)
+
+
+def _pdf_path(sid: str) -> Path:
+    # sid — hex из uuid (без спецсимволов), безопасно как имя файла.
+    return UPLOADS_DIR / f"{sid}.pdf"
 
 app = FastAPI(title="RAG document chatbot")
 
@@ -81,6 +90,8 @@ async def upload(request: Request, file: UploadFile) -> Response:
         )
 
     await asyncio.to_thread(rag.index_document, sid, chunks)
+    # Сохраняем сам PDF — вьюер откроет его и подсветит цитату.
+    _pdf_path(sid).write_bytes(data)
 
     response = JSONResponse(
         {"ok": True, "filename": file.filename, "pages": chunks[-1].page, "chunks": len(chunks)}
@@ -101,17 +112,39 @@ async def ask(request: Request) -> Response:
 
     if rag.has_document(sid):
         chunks = await asyncio.to_thread(rag.search, sid, question)
-        answer = await llm.ask_about_document(question, chunks)
+        result = await llm.ask_about_document_structured(question, chunks)
+        payload = {"ok": True, "answer": result["answer"], "citations": result["citations"]}
     else:
         answer = await llm.ask(question)
+        payload = {"ok": True, "answer": answer, "citations": []}
 
-    response = JSONResponse({"ok": True, "answer": answer})
+    response = JSONResponse(payload)
     if is_new:
         _set_sid(response, sid)
     return response
 
 
-# Статика виджета (widget.js, widget.css) — для встраивания на сайт.
+@app.get("/api/pdf")
+async def get_pdf(request: Request) -> Response:
+    """Отдать PDF текущей сессии.
+
+    content_disposition_type="inline" — чтобы браузер ОТКРЫЛ файл во встроенном
+    PDF-вьюере (и применил #page=N), а не скачал его.
+    """
+    sid, _ = _read_sid(request)
+    path = _pdf_path(sid)
+    if not path.exists():
+        return JSONResponse({"error": "No document for this session."}, status_code=404)
+    return FileResponse(
+        path,
+        media_type="application/pdf",
+        filename="document.pdf",
+        content_disposition_type="inline",
+    )
+
+
+# Статика виджета (widget.js, widget.css).
+
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 

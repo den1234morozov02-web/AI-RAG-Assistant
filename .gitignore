@@ -12,6 +12,12 @@ models/
 .hf_cache/
 .pipcache/
 
+# Загруженные пользователями PDF (этап 7)
+web/uploads/
+
+# Личные заметки
+start.txt
+
 # OS
 .DS_Store
 Thumbs.db

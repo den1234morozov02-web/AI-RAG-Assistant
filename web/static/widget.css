@@ -110,6 +110,22 @@
 }
 .rcw-send:disabled { opacity: 0.5; cursor: default; }
 
+.rcw-cite-msg { line-height: 1.5; }
+.rcw-cite {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  color: #4f46e5;
+  background: #eef0fe;
+  border: 1px solid #d7d9f7;
+  border-radius: 8px;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+.rcw-cite:hover { background: #e0e3fc; }
+.rcw-quote { color: #1f2937; }
+
 .rcw-typing { display: inline-flex; gap: 4px; }
 .rcw-typing span {
   width: 6px; height: 6px; border-radius: 50%; background: #b3b3c2;

@@ -60,6 +60,31 @@
     return el;
   }
 
+  // Ответ-источники: одна строка на цитату — «📄 page N — «цитата»».
+  // Номер страницы кликабелен и открывает PDF на этой странице.
+  function addCitations(citations) {
+    citations.forEach(function (c) {
+      var el = document.createElement("div");
+      el.className = "rcw-msg rcw-bot rcw-cite-msg";
+
+      var a = document.createElement("a");
+      a.className = "rcw-cite";
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.href = base + "/api/pdf#page=" + encodeURIComponent(c.page);
+      a.textContent = "📄 page " + c.page;
+
+      var q = document.createElement("span");
+      q.className = "rcw-quote";
+      q.textContent = " — «" + (c.quote || "") + "»";
+
+      el.appendChild(a);
+      el.appendChild(q);
+      messages.appendChild(el);
+    });
+    messages.scrollTop = messages.scrollHeight;
+  }
+
   function addTyping() {
     var el = document.createElement("div");
     el.className = "rcw-msg rcw-bot";
@@ -120,7 +145,15 @@
       .then(function (r) { return r.json(); })
       .then(function (d) {
         typing.remove();
-        addMsg(d.ok ? d.answer : "Error: " + (d.error || "failed"), "bot");
+        if (!d.ok) {
+          addMsg("Error: " + (d.error || "failed"), "bot");
+        } else if (d.citations && d.citations.length) {
+          // Есть источники — показываем только «страница — цитата».
+          addCitations(d.citations);
+        } else {
+          // Источников нет (не найдено или обычный чат) — обычный текст.
+          addMsg(d.answer, "bot");
+        }
       })
       .catch(function () { typing.remove(); addMsg("Network error.", "bot"); })
       .finally(function () { sendBtn.disabled = false; });

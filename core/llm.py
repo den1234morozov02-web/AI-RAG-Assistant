@@ -5,6 +5,8 @@
 ask() начнёт принимать найденные куски документа и отвечать по ним.
 """
 
+import json
+
 from anthropic import AsyncAnthropic
 from langdetect import DetectorFactory, detect
 
@@ -91,7 +93,10 @@ async def ask(question: str) -> str:
 
 
 async def ask_about_document(question: str, chunks: list[Chunk]) -> str:
-    """Ответить на вопрос по найденным фрагментам документа, со ссылкой на страницы."""
+    """Ответить на вопрос по найденным фрагментам документа, со ссылкой на страницы.
+
+    Текстовый ответ — используется Telegram-ботом.
+    """
     fragments = "\n\n".join(
         f"[page {c.page}]\n{c.text}" for c in chunks
     )
@@ -101,3 +106,65 @@ async def ask_about_document(question: str, chunks: list[Chunk]) -> str:
         f"Question: {question}{_language_instruction(question)}"
     )
     return await _complete(RAG_SYSTEM_PROMPT, user)
+
+
+# --- Структурированный ответ (для веб-виджета: ответ + цитаты для подсветки) ---
+
+RAG_STRUCT_SYSTEM_PROMPT = (
+    "You are a document Q&A assistant. Answer the user's question using ONLY the "
+    "provided document fragments. Each fragment is labelled with its page number.\n"
+    "Return a JSON object with two fields:\n"
+    "- 'answer': the answer text. Cite page(s) inline, e.g. '(page 3)'. When you "
+    "quote wording directly from the document, wrap that exact phrase in double "
+    "quotation marks «» so it is clearly separated from your own words.\n"
+    "- 'citations': a list of the exact VERBATIM quotes from the fragments that "
+    "support your answer, each with its page number. Copy each quote character-for-"
+    "character exactly as it appears in the fragment (same language as the document, "
+    "do NOT translate or paraphrase it). Keep each quote short (one sentence or less).\n"
+    "If the answer is not in the fragments, say so in 'answer' and return an empty "
+    "'citations' list.\n"
+    "The fragments may be in a different language than the question. " + _LANGUAGE_RULE
+)
+
+_CITATIONS_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "answer": {"type": "string"},
+        "citations": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "quote": {"type": "string"},
+                    "page": {"type": "integer"},
+                },
+                "required": ["quote", "page"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    "required": ["answer", "citations"],
+    "additionalProperties": False,
+}
+
+
+async def ask_about_document_structured(question: str, chunks: list[Chunk]) -> dict:
+    """Ответ по документу со структурой: {answer: str, citations: [{quote, page}]}.
+
+    Используется веб-виджетом: цитаты позволяют подсветить место в PDF.
+    """
+    fragments = "\n\n".join(f"[page {c.page}]\n{c.text}" for c in chunks)
+    user = (
+        f"Document fragments:\n\n{fragments}\n\n---\n"
+        f"Question: {question}{_language_instruction(question)}"
+    )
+    response = await _get_client().messages.create(
+        model=MODEL,
+        max_tokens=1024,
+        system=RAG_STRUCT_SYSTEM_PROMPT,
+        messages=[{"role": "user", "content": user}],
+        output_config={"format": {"type": "json_schema", "schema": _CITATIONS_SCHEMA}},
+    )
+    text = "".join(b.text for b in response.content if b.type == "text")
+    data = json.loads(text)
+    return {"answer": data.get("answer", ""), "citations": data.get("citations", [])}

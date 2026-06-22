@@ -117,6 +117,18 @@ async def main() -> None:
         )
 
     bot = Bot(token=token)
+
+    # Описание бота показывается в пустом чате (до /start) и видно ДАЖЕ когда
+    # бот офлайн — Telegram хранит его у себя. Предупреждаем, что бот не 24/7.
+    await bot.set_my_description(
+        "📄 Send a PDF and ask questions about it — answers cite the source page.\n\n"
+        "⚠️ Demo bot: runs only while the author has it switched on. "
+        "If it doesn't reply, it's currently offline — try again later."
+    )
+    await bot.set_my_short_description(
+        "AI document assistant (demo). May be offline outside demo hours."
+    )
+
     logging.info("Бот запущен. Останови через Ctrl+C.")
     await dp.start_polling(bot)
 
